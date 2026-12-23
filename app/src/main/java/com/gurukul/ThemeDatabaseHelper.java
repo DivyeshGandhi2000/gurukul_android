@@ -79,7 +79,6 @@ public class ThemeDatabaseHelper extends SQLiteOpenHelper {
 
     // ─── Seed all your existing themes once ──────────────────────────────────
     private void seedBuiltInThemes(SQLiteDatabase db) {
-        // classic — uses item_status_xml layout
         insert(db, new ThemeConfig(
                 "classic", "Classic Theme",
                 "#8B0000", null,
@@ -90,7 +89,6 @@ public class ThemeDatabaseHelper extends SQLiteOpenHelper {
                 "#EEEEEE", "Cl", "#424242",
                 1, true));
 
-        // modern — uses item_status_xml layout, overrides colors
         insert(db, new ThemeConfig(
                 "modern", "Modern Theme",
                 "#0D47A1", null,
@@ -142,6 +140,16 @@ public class ThemeDatabaseHelper extends SQLiteOpenHelper {
                 0f,
                 "#FFFDE7", "Ye", "#FBC02D",
                 7, true));
+        insert(db, new ThemeConfig(
+                "green_lite", "Lite Green Theme",
+                null, "green_bg_new",
+                "#2E7D32", "#5D4037",
+                null, "btn_primary_bg",
+                "rounded_green_border", null, null,
+                0f,
+                "#E8F5E9", "Gr", "#2E7D32",
+                8, true));
+
     }
 
     private void insert(SQLiteDatabase db, ThemeConfig t) {

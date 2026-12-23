@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,13 +12,16 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
-import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.constraintlayout.widget.ConstraintSet;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.CompositePageTransformer;
+import androidx.viewpager2.widget.MarginPageTransformer;
+import androidx.viewpager2.widget.ViewPager2;
+
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.gurukul.BaseActivity;
@@ -28,12 +32,17 @@ import com.gurukul.db.ThemeDatabaseHelper;
 import com.gurukul.model.ThemeConfig;
 
 import java.util.List;
-
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 public class ImageTeamLayout extends BaseActivity {
-
     private SharedPreferences prefs;
-    private RadioButton[] radioButtons;   // parallel to themeList
     private List<ThemeConfig> themeList;
+    private ViewPager2 viewPager;
+    private LinearLayout indicatorLayout;
+    private TextView btnApplyTheme;
+    private ThemeSliderAdapter adapter;
+    private String activeThemeKey;
+    private int currentPosition = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,224 +51,108 @@ public class ImageTeamLayout extends BaseActivity {
         View fakeStatusBar = findViewById(R.id.fakeStatusBar);
         Utils.setupFakeStatusBar(this, fakeStatusBar, R.color.primary);
         prefs = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE);
-
-        themeList = ThemeDatabaseHelper.getInstance(this).getAllThemes();
-        radioButtons = new RadioButton[themeList.size()];
+        viewPager = findViewById(R.id.themeViewPager);
+        indicatorLayout = findViewById(R.id.indicatorLayout);
+        btnApplyTheme = findViewById(R.id.btnApplyTheme);
         FloatingActionButton btnAdd = findViewById(R.id.btnAdd);
-        btnAdd.setOnClickListener(v -> {
-            Intent intent = new Intent(ImageTeamLayout.this, AddThemeActivity.class);
-            startActivity(intent);
-        });
-        loadThemes();
+        btnAdd.setOnClickListener(v -> startActivity(new Intent(ImageTeamLayout.this, AddThemeActivity.class)));
+        setupViewPagerEffects();
+        btnApplyTheme.setOnClickListener(v -> applyTheme(currentPosition));
 
     }
 
-    private void loadThemes() {
-        RadioGroup radioGroup = findViewById(R.id.templateGroup);
-        radioGroup.removeAllViews();
-
-        String current = prefs.getString("template", "classic");
-
-        for (int i = 0; i < themeList.size(); i++) {
-            ThemeConfig theme = themeList.get(i);
-            View card = buildThemeCard(theme, i, current.equals(theme.getThemeKey()));
-            radioGroup.addView(card);
-        }
-    }
-
-    /** Programmatically builds a card identical in style to the XML cards */
-    private View buildThemeCard(ThemeConfig theme, int index, boolean isSelected) {
-        // Root MaterialCardView
-        MaterialCardView card = new MaterialCardView(this);
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = dpToPx(16);
-        card.setLayoutParams(cardParams);
-        card.setRadius(dpToPx(20));
-        card.setCardElevation(dpToPx(2));
-        card.setCardBackgroundColor(Color.WHITE);
-        card.setClickable(true);
-        card.setFocusable(true);
-
-        // Inner ConstraintLayout
-        ConstraintLayout inner = new ConstraintLayout(this);
-        inner.setPadding(dpToPx(16), dpToPx(16), dpToPx(16), dpToPx(16));
-        card.addView(inner, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Circle icon card
-        MaterialCardView iconCard = new MaterialCardView(this);
-        iconCard.setId(View.generateViewId());
-        ConstraintLayout.LayoutParams iconParams = new ConstraintLayout.LayoutParams(dpToPx(56), dpToPx(56));
-        iconCard.setLayoutParams(iconParams);
-        iconCard.setRadius(dpToPx(28));
-        iconCard.setCardElevation(0);
-        try { iconCard.setCardBackgroundColor(Color.parseColor(theme.getIconBg())); }
-        catch (Exception e) { iconCard.setCardBackgroundColor(Color.LTGRAY); }
-        TextView iconTv = new TextView(this);
-        iconTv.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        iconTv.setGravity(android.view.Gravity.CENTER);
-        iconTv.setText(theme.getIconText());
-        iconTv.setTextSize(22);
-        iconTv.setTypeface(null, android.graphics.Typeface.BOLD);
-        try { iconTv.setTextColor(Color.parseColor(theme.getIconTextColor())); }
-        catch (Exception e) { iconTv.setTextColor(Color.DKGRAY); }
-        iconCard.addView(iconTv);
-        inner.addView(iconCard);
-
-        // Eye preview icon
-        ImageView eyeIcon = new ImageView(this);
-        eyeIcon.setId(View.generateViewId());
-        eyeIcon.setImageResource(R.drawable.outline_eye_tracking_24);
-        androidx.core.widget.ImageViewCompat.setImageTintList(eyeIcon,
-                android.content.res.ColorStateList.valueOf(Color.parseColor("#9E9E9E")));
-        eyeIcon.setPadding(dpToPx(6), dpToPx(6), dpToPx(6), dpToPx(6));
-        eyeIcon.setClickable(true);
-        eyeIcon.setFocusable(true);
-        eyeIcon.setBackground(obtainStyledAttributes(
-                new int[]{android.R.attr.selectableItemBackgroundBorderless})
-                .getDrawable(0));
-        ConstraintLayout.LayoutParams eyeParams = new ConstraintLayout.LayoutParams(dpToPx(36), dpToPx(36));
-        eyeParams.setMarginEnd(dpToPx(8));
-        eyeIcon.setLayoutParams(eyeParams);
-        inner.addView(eyeIcon);
-
-        // RadioButton
-        // RadioButton
-        // RadioButton
-        RadioButton radio = new RadioButton(this);
-        radio.setId(View.generateViewId());
-        radio.setClickable(false);
-        radio.setChecked(isSelected);
-
-        // Apply primary color tint programmatically for checked state
-        int primaryColor;
-        try {
-            primaryColor = getResources().getColor(R.color.primary, null);
-        } catch (Exception e) {
-            primaryColor = Color.parseColor("#6200EE"); // fallback color just in case
-        }
-
-        android.content.res.ColorStateList colorStateList = new android.content.res.ColorStateList(
-                new int[][]{
-                        new int[]{-android.R.attr.state_checked}, // Unchecked state
-                        new int[]{android.R.attr.state_checked}   // Checked state
-                },
-                new int[]{
-                        Color.parseColor("#9E9E9E"), // Gray when unchecked
-                        primaryColor
-                }
-        );
-        radio.setButtonTintList(colorStateList);
-
-        ConstraintLayout.LayoutParams radioParams = new ConstraintLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        radio.setLayoutParams(radioParams);
-        inner.addView(radio);
-        radioButtons[index] = radio;
-
-        // Name TextView
-        TextView tvName = new TextView(this);
-        tvName.setId(View.generateViewId());
-        tvName.setText(theme.getDisplayName());
-        tvName.setTextSize(18);
-        tvName.setTypeface(null, android.graphics.Typeface.BOLD);
-        try { tvName.setTextColor(getResources().getColor(R.color.primary, null)); }
-        catch (Exception e) { tvName.setTextColor(Color.BLACK); }
-        tvName.setMaxLines(1);
-        tvName.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        inner.addView(tvName);
-
-        // Description TextView
-        TextView tvDesc = new TextView(this);
-        tvDesc.setId(View.generateViewId());
-        tvDesc.setText(theme.isBuiltIn() ? "Built-in · tap to select" : "Custom theme · tap to select");
-        tvDesc.setTextSize(13);
-        tvDesc.setTextColor(Color.parseColor("#757575"));
-        tvDesc.setMaxLines(1);
-        tvDesc.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        inner.addView(tvDesc);
-
-        // ── ConstraintSet ────────────────────────────────────────────────────
-        ConstraintSet cs = new ConstraintSet();
-        cs.clone(inner);
-
-        // iconCard: left | vertically centered
-        cs.connect(iconCard.getId(), ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START);
-        cs.connect(iconCard.getId(), ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP);
-        cs.connect(iconCard.getId(), ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM);
-
-        // radio: right | vertically centered
-        cs.connect(radio.getId(), ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END);
-        cs.connect(radio.getId(), ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP);
-        cs.connect(radio.getId(), ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM);
-
-        // eyeIcon: left of radio | vertically centered
-        cs.connect(eyeIcon.getId(), ConstraintSet.END, radio.getId(), ConstraintSet.START);
-        cs.connect(eyeIcon.getId(), ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP);
-        cs.connect(eyeIcon.getId(), ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM);
-
-        // tvName: right of icon, left of eye, top aligned with icon top
-        cs.connect(tvName.getId(), ConstraintSet.START, iconCard.getId(), ConstraintSet.END, dpToPx(16));
-        cs.connect(tvName.getId(), ConstraintSet.END, eyeIcon.getId(), ConstraintSet.START, dpToPx(12));
-        cs.connect(tvName.getId(), ConstraintSet.TOP, iconCard.getId(), ConstraintSet.TOP);
-        cs.constrainWidth(tvName.getId(), ConstraintSet.MATCH_CONSTRAINT);
-
-        // tvDesc: same horizontal as tvName, below tvName
-        cs.connect(tvDesc.getId(), ConstraintSet.START, tvName.getId(), ConstraintSet.START);
-        cs.connect(tvDesc.getId(), ConstraintSet.END, tvName.getId(), ConstraintSet.END);
-        cs.connect(tvDesc.getId(), ConstraintSet.TOP, tvName.getId(), ConstraintSet.BOTTOM);
-        cs.connect(tvDesc.getId(), ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM);
-        cs.constrainWidth(tvDesc.getId(), ConstraintSet.MATCH_CONSTRAINT);
-
-        cs.applyTo(inner);
-
-        // ── Click listeners ──────────────────────────────────────────────────
-        card.setOnClickListener(v -> selectTheme(theme.getThemeKey(), index));
-
-        eyeIcon.setOnClickListener(v ->
-                showPreviewBottomSheet(theme.getDisplayName(), theme, index));
-
-        return card;
-    }
-
-    private void selectTheme(String themeKey, int selectedIndex) {
-        for (RadioButton rb : radioButtons) rb.setChecked(false);
-        radioButtons[selectedIndex].setChecked(true);
-        prefs.edit().putString("template", themeKey).apply();
-    }
     @Override
     protected void onResume() {
         super.onResume();
         loadThemes();
     }
-    private void showPreviewBottomSheet(String titleText, ThemeConfig theme, int index) {
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View sheetView = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_preview, null);
-        dialog.setContentView(sheetView);
 
-        TextView tvTitle = sheetView.findViewById(R.id.tvPreviewTitle);
-        TextView btnSelect = sheetView.findViewById(R.id.btnSelectTheme);
-        FrameLayout container = sheetView.findViewById(R.id.previewContainer);
-
-        tvTitle.setText(titleText);
-
-        // Inflate the correct layout for this theme
-        int layoutRes = ThemeApplier.getLayoutResId(this, theme.getThemeKey());
-        View xmlView = LayoutInflater.from(this).inflate(layoutRes, container, false);
-        populatePreviewData(xmlView, theme);
-        container.addView(xmlView);
-
-        btnSelect.setOnClickListener(v -> {
-            selectTheme(theme.getThemeKey(), index);
-            dialog.dismiss();
+    private void setupViewPagerEffects() {
+        viewPager.setOffscreenPageLimit(3);
+        View child = viewPager.getChildAt(0);
+        if (child instanceof RecyclerView) {
+            child.setOverScrollMode(RecyclerView.OVER_SCROLL_NEVER);
+        }
+        CompositePageTransformer transformer = new CompositePageTransformer();
+        transformer.addTransformer(new MarginPageTransformer(dpToPx(14)));
+        transformer.addTransformer((page, position) -> {
+            float r = 1 - Math.abs(position);
+            page.setScaleY(0.88f + r * 0.12f);
+            page.setAlpha(0.75f + r * 0.25f);
         });
-
-        dialog.show();
+        viewPager.setPageTransformer(transformer);
+        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                super.onPageSelected(position);
+                currentPosition = position;
+                updateIndicators(position);
+                updateApplyButton(position);
+            }
+        });
     }
 
-    /** Preview uses dummy data — same ThemeApplier call */
+    private void loadThemes() {
+        themeList = ThemeDatabaseHelper.getInstance(this).getAllThemes();
+        activeThemeKey = prefs.getString("template", "classic");
+        adapter = new ThemeSliderAdapter();
+        viewPager.setAdapter(adapter);
+        setupIndicators(themeList.size());
+        int activeIndex = 0;
+        for (int i = 0; i < themeList.size(); i++) {
+            if (activeThemeKey.equals(themeList.get(i).getThemeKey())) {
+                activeIndex = i;
+                break;
+            }
+        }
+        currentPosition = activeIndex;
+        viewPager.setCurrentItem(activeIndex, false);
+        updateIndicators(activeIndex);
+        updateApplyButton(activeIndex);
+    }
+
+    private void updateApplyButton(int position) {
+        if (themeList == null || themeList.isEmpty()) return;
+        boolean isActive = activeThemeKey.equals(themeList.get(position).getThemeKey());
+        if (isActive) {
+            btnApplyTheme.setText("Currently Active");
+            btnApplyTheme.setAlpha(0.6f);
+            btnApplyTheme.setEnabled(false);
+        } else {
+            btnApplyTheme.setText("Apply " + themeList.get(position).getDisplayName());
+            btnApplyTheme.setAlpha(1.0f);
+            btnApplyTheme.setEnabled(true);
+        }
+    }
+
+    private void setupIndicators(int count) {
+        indicatorLayout.removeAllViews();
+        for (int i = 0; i < count; i++) {
+            View dot = new View(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dpToPx(8), dpToPx(8));
+            params.setMargins(dpToPx(4), 0, dpToPx(4), 0);
+            dot.setLayoutParams(params);
+            indicatorLayout.addView(dot);
+        }
+    }
+
+    private void updateIndicators(int selectedPos) {
+        int primaryColor = ContextCompat.getColor(this, R.color.primary);
+        for (int i = 0; i < indicatorLayout.getChildCount(); i++) {
+            View dot = indicatorLayout.getChildAt(i);
+            boolean isSelected = (i == selectedPos);
+
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) dot.getLayoutParams();
+            params.width = isSelected ? dpToPx(24) : dpToPx(8);
+            params.height = dpToPx(8);
+            dot.setLayoutParams(params);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dpToPx(4));
+            bg.setColor(isSelected ? primaryColor : Color.parseColor("#D1D5DB"));
+            dot.setBackground(bg);
+        }
+    }
+
     private void populatePreviewData(View view, ThemeConfig theme) {
         ThemeApplier.applyToStatusView(this, view, theme);
 
@@ -269,10 +162,13 @@ public class ImageTeamLayout extends BaseActivity {
         TextView tvType = view.findViewById(R.id.type);
         ImageView ivImage = view.findViewById(R.id.image);
 
-        if (tvName != null)  tvName.setText("Name");
-        if (tvDesc != null)  tvDesc.setText("Description");
-        if (tvDate != null)  tvDate.setText("Date");
-        if (tvType != null)  { tvType.setText("Type"); tvType.setVisibility(View.VISIBLE); }
+        if (tvName != null) tvName.setText("Name");
+        if (tvDesc != null) tvDesc.setText("Description");
+        if (tvDate != null) tvDate.setText("Date");
+        if (tvType != null) {
+            tvType.setText("Type");
+            tvType.setVisibility(View.VISIBLE);
+        }
         if (ivImage != null) {
             ivImage.setImageResource(R.drawable.img);
             ivImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -281,5 +177,103 @@ public class ImageTeamLayout extends BaseActivity {
 
     private int dpToPx(int dp) {
         return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private class ThemeSliderAdapter extends RecyclerView.Adapter<ThemeSliderAdapter.SlideViewHolder> {
+
+        @NonNull
+        @Override
+        public SlideViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View view = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_theme_slider, parent, false);
+            return new SlideViewHolder(view);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull SlideViewHolder holder, int position) {
+            ThemeConfig theme = themeList.get(position);
+            boolean isActive = activeThemeKey.equals(theme.getThemeKey());
+
+            // Orange border when active, light gray when inactive
+            int orangeBorder = Color.parseColor("#FF9800");
+            int defaultBorder = Color.parseColor("#E5E7EB");
+            holder.slideCard.setStrokeColor(isActive ? orangeBorder : defaultBorder);
+            holder.slideCard.setStrokeWidth(isActive ? dpToPx(3) : dpToPx(1));
+            holder.tvActiveBadge.setVisibility(isActive ? View.VISIBLE : View.GONE);
+
+            // Header details
+            holder.tvThemeName.setText(theme.getDisplayName());
+            holder.tvThemeType.setText(theme.isBuiltIn() ? "Built-in Theme" : "Custom Theme");
+            holder.tvIconText.setText(theme.getIconText());
+
+            try {
+                holder.iconCard.setCardBackgroundColor(Color.parseColor(theme.getIconBg()));
+            } catch (Exception e) {
+                holder.iconCard.setCardBackgroundColor(Color.LTGRAY);
+            }
+            try {
+                holder.tvIconText.setTextColor(Color.parseColor(theme.getIconTextColor()));
+            } catch (Exception e) {
+                holder.tvIconText.setTextColor(Color.DKGRAY);
+            }
+
+            holder.previewContainer.removeAllViews();
+            int layoutRes = ThemeApplier.getLayoutResId(ImageTeamLayout.this, theme.getThemeKey());
+            View xmlView = LayoutInflater.from(ImageTeamLayout.this)
+                    .inflate(layoutRes, holder.previewContainer, false);
+            populatePreviewData(xmlView, theme);
+            holder.previewContainer.addView(xmlView);
+            GestureDetector gestureDetector = new GestureDetector(ImageTeamLayout.this,
+                    new GestureDetector.SimpleOnGestureListener() {
+                        @Override
+                        public boolean onDown(@NonNull MotionEvent e) {
+                            return true;
+                        }
+
+                        @Override
+                        public boolean onDoubleTap(@NonNull MotionEvent e) {
+                            int pos = holder.getBindingAdapterPosition();
+                            if (pos != RecyclerView.NO_POSITION) {
+                                holder.slideCard.setStrokeColor(orangeBorder);
+                                holder.slideCard.setStrokeWidth(dpToPx(3));
+                                applyTheme(pos);
+                            }
+                            return true;
+                        }
+                    });
+
+            holder.slideCard.setOnTouchListener((v, event) -> gestureDetector.onTouchEvent(event));
+        }
+
+        @Override
+        public int getItemCount() {
+            return themeList == null ? 0 : themeList.size();
+        }
+
+        class SlideViewHolder extends RecyclerView.ViewHolder {
+            MaterialCardView slideCard, iconCard;
+            TextView tvIconText, tvThemeName, tvThemeType, tvActiveBadge;
+            FrameLayout previewContainer;
+
+            SlideViewHolder(@NonNull View itemView) {
+                super(itemView);
+                slideCard = itemView.findViewById(R.id.slideCard);
+                iconCard = itemView.findViewById(R.id.iconCard);
+                tvIconText = itemView.findViewById(R.id.tvIconText);
+                tvThemeName = itemView.findViewById(R.id.tvThemeName);
+                tvThemeType = itemView.findViewById(R.id.tvThemeType);
+                tvActiveBadge = itemView.findViewById(R.id.tvActiveBadge);
+                previewContainer = itemView.findViewById(R.id.previewContainer);
+            }
+        }
+    }
+    private void applyTheme(int position) {
+        if (themeList == null || position < 0 || position >= themeList.size()) return;
+        ThemeConfig selected = themeList.get(position);
+        activeThemeKey = selected.getThemeKey();
+        prefs.edit().putString("template", activeThemeKey).apply();
+        adapter.notifyDataSetChanged();
+        updateApplyButton(position);
+        Toast.makeText(this, selected.getDisplayName() + " applied", Toast.LENGTH_SHORT).show();
     }
 }

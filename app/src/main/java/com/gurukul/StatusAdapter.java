@@ -50,7 +50,6 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
     private List<Status> statusList;
     private DatabaseHelper dbHelper;
     private Uri lastSavedVideoUri;
-
     public StatusAdapter(Context context, List<Status> statusList, DatabaseHelper dbHelper) {
         this.context = context;
         this.statusList = statusList;
@@ -67,42 +66,31 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Status status = statusList.get(position);
-
         holder.tvName.setText(status.getName());
         holder.tvDescription.setText(status.getDescription());
-
         String hindiDate = DateConverterHindi.convertToHindi(status.getDate());
         holder.tvDate.setText(hindiDate);
         holder.tvType.setText(status.getType());
-
-        // Apply font to list card TextViews
         applyFont(holder.tvName);
         applyFont(holder.tvDescription);
         applyFont(holder.tvDate);
         applyFont(holder.tvType);
-
         File imgFile = new File(status.getImagePath());
         if (imgFile.exists()) {
             Bitmap bitmap = BitmapFactory.decodeFile(imgFile.getAbsolutePath());
             holder.ivImage.setImageBitmap(bitmap);
         }
-
         holder.btnShare.setOnClickListener(v -> {
             SharedPreferences prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE);
             String themeKey = prefs.getString("template", "classic");
-
             com.gurukul.model.ThemeConfig theme = com.gurukul.db.ThemeDatabaseHelper.getInstance(context).getTheme(themeKey);
             int layoutRes = ThemeApplier.getLayoutResId(context, themeKey);
             View xmlView = LayoutInflater.from(context).inflate(layoutRes, null);
-
             populateXmlView(xmlView, status, theme);
-
             Bitmap bitmap = convertViewToBitmap(xmlView);
             if (bitmap != null) shareImageBitmap(bitmap, status);
             else Toast.makeText(context, "Failed to create image", Toast.LENGTH_SHORT).show();
         });
-
-
         holder.btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(v.getContext(), AddStatusActivity.class);
             intent.putExtra("STATUS_ID", status.getId());
@@ -191,21 +179,16 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
 //        });
         holder.btndownload.setOnClickListener(v -> {
 
-            // 1. Setup Custom Dialog Layout
             LayoutInflater inflater = LayoutInflater.from(context);
             View dialogView = inflater.inflate(R.layout.dialog_progress, null);
-
             AlertDialog customProgressDialog = new AlertDialog.Builder(context)
                     .setView(dialogView)
                     .setCancelable(false)
                     .create();
-
-            // 2. Initialize Views inside Dialog
             TextView titleTv = dialogView.findViewById(R.id.progressTitleTv);
             TextView messageTv = dialogView.findViewById(R.id.progressMessageTv);
             ProgressBar progressBar = dialogView.findViewById(R.id.progressBarHorizontal);
 
-            // 3. Apply uniform transparent background styling (Matches LogoutDialog)
             if (customProgressDialog.getWindow() != null) {
                 customProgressDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
                 View dialogRootView = customProgressDialog.getWindow().getDecorView();
@@ -593,11 +576,9 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
         if (occasionLabel != null) occasionLabel.setText(getOccasionLabel(status.getType()));
         if (occasionIcon != null)  occasionIcon.setImageResource(getOccasionIcon(status.getType()));
 
-        // 6. isVisibleName
         if (isVisibleName != null)
             isVisibleName.setVisibility(status.isVisible() ? View.VISIBLE : View.GONE);
 
-        // 7. Image
         if (ivImage != null) {
             File imgFile = new File(status.getImagePath());
             if (imgFile.exists()) {
@@ -691,45 +672,29 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
         try {
             android.util.DisplayMetrics displayMetrics = context.getResources().getDisplayMetrics();
             int screenWidth = displayMetrics.widthPixels;
-
-            // Step 1: Find ScrollView and its child LinearLayout
             ScrollView scrollView = view.findViewById(R.id.rootScroll);
-
-            // Step 2: Measure ScrollView child first to get FULL content height
             int fullHeight = 0;
             if (scrollView != null && scrollView.getChildCount() > 0) {
                 View scrollChild = scrollView.getChildAt(0);
-
-                // Measure child with unlimited height
                 int childWidthSpec = View.MeasureSpec.makeMeasureSpec(screenWidth, View.MeasureSpec.EXACTLY);
                 int childHeightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
                 scrollChild.measure(childWidthSpec, childHeightSpec);
                 fullHeight = scrollChild.getMeasuredHeight();
             }
-
-            // Step 3: Measure root FrameLayout with full height
             int widthSpec = View.MeasureSpec.makeMeasureSpec(screenWidth, View.MeasureSpec.EXACTLY);
             int heightSpec = View.MeasureSpec.makeMeasureSpec(fullHeight, View.MeasureSpec.EXACTLY);
             view.measure(widthSpec, heightSpec);
-
-            // Step 4: Layout everything with full height
             view.layout(0, 0, screenWidth, fullHeight);
-
-            // Step 5: Force ScrollView and its child to full height
             if (scrollView != null && scrollView.getChildCount() > 0) {
                 scrollView.layout(0, 0, screenWidth, fullHeight);
                 scrollView.getChildAt(0).layout(0, 0, screenWidth, fullHeight);
             }
-
-            // Step 6: Draw to bitmap
             Bitmap bitmap = Bitmap.createBitmap(screenWidth, fullHeight, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             canvas.drawColor(android.graphics.Color.WHITE);
             view.draw(canvas);
-
             Log.d("BitmapCreation", "Bitmap: " + bitmap.getWidth() + "x" + bitmap.getHeight());
             return bitmap;
-
         } catch (Exception e) {
             Log.e("BitmapError", "Error converting view to bitmap", e);
             return null;
@@ -756,8 +721,6 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("image/png");
             shareIntent.putExtra(Intent.EXTRA_STREAM, imageUri);
-//            shareIntent.putExtra(Intent.EXTRA_TEXT,
-//                    status.getName() + "\n" + status.getDescription());
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
             context.startActivity(Intent.createChooser(shareIntent, "Share Status"));
@@ -793,12 +756,9 @@ public class StatusAdapter extends RecyclerView.Adapter<StatusAdapter.ViewHolder
             btnEdit = itemView.findViewById(R.id.btnEdit);
         }
     }
-    // Add this inside your StatusAdapter class
-    public void updateList(List<Status> filteredList) {
-        // Overwrite the current list with the filtered results
-        this.statusList = filteredList; // assuming your internal list is named statusList
 
-        // Notify the RecyclerView to refresh
+    public void updateList(List<Status> filteredList) {
+        this.statusList = filteredList;
         notifyDataSetChanged();
     }
 }

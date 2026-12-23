@@ -109,12 +109,9 @@ public class ThemeApplier {
      */
     public static boolean isXmlColoredTheme(String key) {
         return key != null && (key.equals("blue") || key.equals("green")
-                || key.equals("orange") || key.equals("yellow"));
+                || key.equals("orange") || key.equals("yellow") || key.equals("green_lite"));
     }
 
-    /**
-     * Returns the correct layout resource id for a given theme
-     */
     public static int getLayoutResId(Context ctx, String themeKey) {
         switch (themeKey == null ? "" : themeKey) {
             case "blue":
@@ -125,8 +122,12 @@ public class ThemeApplier {
                 return R.layout.item_status_orange;
             case "yellow":
                 return R.layout.item_status_yellow;
+            case "green_lite":
+                return R.layout.item_status_green_lite;
+                case "red":
+                return R.layout.item_status_red;
             default:
-                return R.layout.item_status_xml;   // classic/modern/gold/…
+                return R.layout.item_status_xml;
         }
     }
 }
