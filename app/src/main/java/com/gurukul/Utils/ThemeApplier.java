@@ -109,7 +109,7 @@ public class ThemeApplier {
      */
     public static boolean isXmlColoredTheme(String key) {
         return key != null && (key.equals("blue") || key.equals("green")
-                || key.equals("orange") || key.equals("yellow") || key.equals("green_lite"));
+                || key.equals("orange") || key.equals("yellow") || key.equals("green_lite") || key.equals("red_new"));
     }
 
     public static int getLayoutResId(Context ctx, String themeKey) {
@@ -124,7 +124,7 @@ public class ThemeApplier {
                 return R.layout.item_status_yellow;
             case "green_lite":
                 return R.layout.item_status_green_lite;
-                case "red":
+                case "red_new":
                 return R.layout.item_status_red;
             default:
                 return R.layout.item_status_xml;

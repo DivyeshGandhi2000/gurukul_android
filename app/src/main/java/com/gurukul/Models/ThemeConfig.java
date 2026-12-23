@@ -22,32 +22,36 @@ public class ThemeConfig {
 
     public ThemeConfig() {}
 
-    // Full constructor
-    public ThemeConfig(String themeKey, String displayName,
-                       String bgColor, String bgDrawable,
-                       String primaryColor, String secondaryColor,
-                       String dateBarColor, String dateBarDrawable,
-                       String borderDrawable, String headerDrawable, String footerDrawable,
-                       float watermarkAlpha,
-                       String iconBg, String iconText, String iconTextColor,
-                       int sortOrder, boolean isBuiltIn) {
-        this.themeKey = themeKey;
-        this.displayName = displayName;
-        this.bgColor = bgColor;
-        this.bgDrawable = bgDrawable;
-        this.primaryColor = primaryColor;
-        this.secondaryColor = secondaryColor;
-        this.dateBarColor = dateBarColor;
-        this.dateBarDrawable = dateBarDrawable;
-        this.borderDrawable = borderDrawable;
-        this.headerDrawable = headerDrawable;
-        this.footerDrawable = footerDrawable;
-        this.watermarkAlpha = watermarkAlpha;
-        this.iconBg = iconBg;
-        this.iconText = iconText;
-        this.iconTextColor = iconTextColor;
-        this.sortOrder = sortOrder;
-        this.isBuiltIn = isBuiltIn;
+    public static Builder builder(String themeKey, String displayName) {
+        return new Builder(themeKey, displayName);
+    }
+
+    public static class Builder {
+        private final ThemeConfig theme = new ThemeConfig();
+
+        private Builder(String themeKey, String displayName) {
+            theme.themeKey = themeKey;
+            theme.displayName = displayName;
+            theme.watermarkAlpha = 0.2f;
+            theme.sortOrder = 99;
+        }
+
+        public Builder bgColor(String value) { theme.bgColor = value; return this; }
+        public Builder bgDrawable(String value) { theme.bgDrawable = value; return this; }
+        public Builder primaryColor(String value) { theme.primaryColor = value; return this; }
+        public Builder secondaryColor(String value) { theme.secondaryColor = value; return this; }
+        public Builder dateBarColor(String value) { theme.dateBarColor = value; return this; }
+        public Builder dateBarDrawable(String value) { theme.dateBarDrawable = value; return this; }
+        public Builder borderDrawable(String value) { theme.borderDrawable = value; return this; }
+        public Builder headerDrawable(String value) { theme.headerDrawable = value; return this; }
+        public Builder footerDrawable(String value) { theme.footerDrawable = value; return this; }
+        public Builder watermarkAlpha(float value) { theme.watermarkAlpha = value; return this; }
+        public Builder iconBg(String value) { theme.iconBg = value; return this; }
+        public Builder iconText(String value) { theme.iconText = value; return this; }
+        public Builder iconTextColor(String value) { theme.iconTextColor = value; return this; }
+        public Builder sortOrder(int value) { theme.sortOrder = value; return this; }
+        public Builder builtIn(boolean value) { theme.isBuiltIn = value; return this; }
+        public ThemeConfig build() { return theme; }
     }
 
     // Getters and Setters

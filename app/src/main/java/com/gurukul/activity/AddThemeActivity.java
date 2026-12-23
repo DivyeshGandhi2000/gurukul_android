@@ -111,28 +111,21 @@ public class AddThemeActivity extends BaseActivity {
             return;
         }
 
-        ThemeConfig newTheme = new ThemeConfig();
-        // Generate a unique key for the database
-        newTheme.setThemeKey("custom_" + UUID.randomUUID().toString().substring(0, 8));
-        newTheme.setDisplayName(name);
+        String key = "custom_" + UUID.randomUUID().toString().substring(0, 8);
+        ThemeConfig newTheme = ThemeConfig.builder(key, name)
+                .bgColor(hexBg)
+                .primaryColor(hexPrimary)
+                .secondaryColor(hexSecondary)
+                .dateBarColor(hexPrimary)
+                .borderDrawable("rounded_border")
+                .iconBg(hexIconBg)
+                .iconText(icon)
+                .iconTextColor(hexIconText)
+                .builtIn(false)
+                .sortOrder(100)
+                .build();
 
-        // Colors
-        newTheme.setBgColor(hexBg);
-        newTheme.setPrimaryColor(hexPrimary);
-        newTheme.setSecondaryColor(hexSecondary);
-        newTheme.setDateBarColor(hexPrimary); // Match date bar to primary color by default
-        newTheme.setIconBg(hexIconBg);
-        newTheme.setIconText(icon);
-        newTheme.setIconTextColor(hexIconText);
-
-        // Use default drawables for custom layouts so it doesn't crash ThemeApplier
-        newTheme.setBorderDrawable("rounded_border");
-        newTheme.setWatermarkAlpha(0.2f);
-
-        newTheme.setBuiltIn(false); // Flags it as a custom theme
-        newTheme.setSortOrder(100); // Push to the bottom of the list
-
-        long result = ThemeDatabaseHelper.getInstance(this).addTheme(newTheme);
+        long result = ThemeDatabaseHelper.getInstance(this).insertTheme(newTheme);
 
         if (result != -1) {
             Toast.makeText(this, "Theme saved successfully!", Toast.LENGTH_SHORT).show();

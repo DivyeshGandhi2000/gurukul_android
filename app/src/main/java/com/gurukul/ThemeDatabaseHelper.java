@@ -79,77 +79,55 @@ public class ThemeDatabaseHelper extends SQLiteOpenHelper {
 
     // ─── Seed all your existing themes once ──────────────────────────────────
     private void seedBuiltInThemes(SQLiteDatabase db) {
-        insert(db, new ThemeConfig(
-                "classic", "Classic Theme",
-                "#8B0000", null,
-                "#8B0000", "#000000",
-                "#8B0000", null,
-                "rounded_border", "card_classic", "card_classic",
-                0.2f,
-                "#EEEEEE", "Cl", "#424242",
-                1, true));
+        insert(db, ThemeConfig.builder("classic", "Classic Theme")
+                .bgColor("#8B0000").primaryColor("#8B0000").secondaryColor("#000000")
+                .dateBarColor("#8B0000").borderDrawable("rounded_border")
+                .headerDrawable("card_classic").footerDrawable("card_classic")
+                .iconBg("#EEEEEE").iconText("Cl").iconTextColor("#424242")
+                .sortOrder(1).builtIn(true).build());
 
-        insert(db, new ThemeConfig(
-                "modern", "Modern Theme",
-                "#0D47A1", null,
-                "#0D47A1", "#2E7D32",
-                "#1565C0", null,
-                "rounded_border", "card_modern", "card_modern",
-                0.2f,
-                "#F3E5F5", "Mo", "#7B1FA2",
-                2, true));
+        insert(db, ThemeConfig.builder("modern", "Modern Theme")
+                .bgColor("#0D47A1").primaryColor("#0D47A1").secondaryColor("#2E7D32")
+                .dateBarColor("#1565C0").borderDrawable("rounded_border")
+                .headerDrawable("card_modern").footerDrawable("card_modern")
+                .iconBg("#F3E5F5").iconText("Mo").iconTextColor("#7B1FA2")
+                .sortOrder(2).builtIn(true).build());
 
-        insert(db, new ThemeConfig(
-                "blue", "Cyan Blue Theme",
-                null, "back",
-                "#0891b2", "#000000",
-                "#0891b2", null,
-                "rounded_border", null, null,
-                0f,
-                "#E0F7FA", "Cy", "#00838F",
-                4, true));
+        insert(db, ThemeConfig.builder("blue", "Cyan Blue Theme")
+                .bgDrawable("back").primaryColor("#0891b2").secondaryColor("#000000")
+                .dateBarColor("#0891b2").borderDrawable("rounded_border")
+                .watermarkAlpha(0f).iconBg("#E0F7FA").iconText("Cy")
+                .iconTextColor("#00838F").sortOrder(4).builtIn(true).build());
 
-        insert(db, new ThemeConfig(
-                "green", "Green Theme",
-                null, "green_bg_new",
-                "#2E7D32", "#5D4037",
-                null, "btn_primary_bg",
-                "rounded_green_border", null, null,
-                0f,
-                "#E8F5E9", "Gr", "#2E7D32",
-                5, true));
+        insert(db, ThemeConfig.builder("green", "Green Theme")
+                .bgDrawable("green_bg_new").primaryColor("#2E7D32").secondaryColor("#5D4037")
+                .dateBarDrawable("btn_primary_bg").borderDrawable("rounded_green_border")
+                .watermarkAlpha(0f).iconBg("#E8F5E9").iconText("Gr")
+                .iconTextColor("#2E7D32").sortOrder(5).builtIn(true).build());
 
-        // orange — uses item_status_orange layout
-        insert(db, new ThemeConfig(
-                "orange", "Orange Theme",
-                null, "orange_bg",
-                "#E65100", "#BF360C",
-                null, "card_orange_bg",
-                "rounded_orange_border", null, null,
-                0f,
-                "#FFF3E0", "Or", "#E65100",
-                6, true));
+        insert(db, ThemeConfig.builder("orange", "Orange Theme")
+                .bgDrawable("orange_bg").primaryColor("#E65100").secondaryColor("#BF360C")
+                .dateBarDrawable("card_orange_bg").borderDrawable("rounded_orange_border")
+                .watermarkAlpha(0f).iconBg("#FFF3E0").iconText("Or")
+                .iconTextColor("#E65100").sortOrder(6).builtIn(true).build());
 
-        // yellow — uses item_status_yellow layout
-        insert(db, new ThemeConfig(
-                "yellow", "Yellow Theme",
-                null, "yellow_bg",
-                "#FBC02D", "#E65100",
-                null, "card_yellow_bg",
-                "rounded_yellow_border", null, null,
-                0f,
-                "#FFFDE7", "Ye", "#FBC02D",
-                7, true));
-        insert(db, new ThemeConfig(
-                "green_lite", "Lite Green Theme",
-                null, "green_bg_new",
-                "#2E7D32", "#5D4037",
-                null, "btn_primary_bg",
-                "rounded_green_border", null, null,
-                0f,
-                "#E8F5E9", "Gr", "#2E7D32",
-                8, true));
+        insert(db, ThemeConfig.builder("yellow", "Yellow Theme")
+                .bgDrawable("yellow_bg").primaryColor("#FBC02D").secondaryColor("#E65100")
+                .dateBarDrawable("card_yellow_bg").borderDrawable("rounded_yellow_border")
+                .watermarkAlpha(0f).iconBg("#FFFDE7").iconText("Ye")
+                .iconTextColor("#FBC02D").sortOrder(7).builtIn(true).build());
 
+        insert(db, ThemeConfig.builder("green_lite", "Lite Green Theme")
+                .bgDrawable("green_bg_new").primaryColor("#2E7D32").secondaryColor("#5D4037")
+                .dateBarDrawable("btn_primary_bg").borderDrawable("rounded_green_border")
+                .watermarkAlpha(0f).iconBg("#E8F5E9").iconText("Gr")
+                .iconTextColor("#2E7D32").sortOrder(8).builtIn(true).build());
+
+        insert(db, ThemeConfig.builder("red_new", "Red Theme")
+                .bgDrawable("red").primaryColor("#2E7D32").secondaryColor("#5D4037")
+                .dateBarDrawable("btn_primary_bg").borderDrawable("rounded_green_border")
+                .watermarkAlpha(0f).iconBg("#E8F5E9").iconText("Gr")
+                .iconTextColor("#2E7D32").sortOrder(8).builtIn(true).build());
     }
 
     private void insert(SQLiteDatabase db, ThemeConfig t) {
@@ -175,8 +153,22 @@ public class ThemeDatabaseHelper extends SQLiteOpenHelper {
         return t;
     }
 
+    public long insertTheme(ThemeConfig theme) {
+        return getWritableDatabase().insert(TABLE, null, toValues(theme));
+    }
+
+    public long insertTheme(String themeKey, String displayName, String primaryColor) {
+        ThemeConfig theme = ThemeConfig.builder(themeKey, displayName)
+                .primaryColor(primaryColor)
+                .secondaryColor(primaryColor)
+                .sortOrder(100)
+                .builtIn(false)
+                .build();
+        return insertTheme(theme);
+    }
+
     public long addTheme(ThemeConfig t) {
-        return getWritableDatabase().insert(TABLE, null, toValues(t));
+        return insertTheme(t);
     }
 
     public int updateTheme(ThemeConfig t) {
