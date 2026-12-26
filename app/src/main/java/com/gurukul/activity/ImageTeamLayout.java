@@ -16,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.CompositePageTransformer;
@@ -31,6 +32,7 @@ import com.gurukul.Utils.Utils;
 import com.gurukul.db.ThemeDatabaseHelper;
 import com.gurukul.model.ThemeConfig;
 
+import java.io.File;
 import java.util.List;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -201,6 +203,15 @@ public class ImageTeamLayout extends BaseActivity {
             holder.slideCard.setStrokeWidth(isActive ? dpToPx(3) : dpToPx(1));
             holder.tvActiveBadge.setVisibility(isActive ? View.VISIBLE : View.GONE);
 
+            // Edit and delete only for themes added by the user
+            int actions = theme.isBuiltIn() ? View.GONE : View.VISIBLE;
+            holder.btnEdit.setVisibility(actions);
+            holder.btnDelete.setVisibility(actions);
+            holder.btnEdit.setOnClickListener(v -> startActivity(
+                    new Intent(ImageTeamLayout.this, AddThemeActivity.class)
+                            .putExtra(AddThemeActivity.EXTRA_THEME_KEY, theme.getThemeKey())));
+            holder.btnDelete.setOnClickListener(v -> confirmDelete(theme));
+
             // Header details
             holder.tvThemeName.setText(theme.getDisplayName());
             holder.tvThemeType.setText(theme.isBuiltIn() ? "Built-in Theme" : "Custom Theme");
@@ -254,6 +265,7 @@ public class ImageTeamLayout extends BaseActivity {
             MaterialCardView slideCard, iconCard;
             TextView tvIconText, tvThemeName, tvThemeType, tvActiveBadge;
             FrameLayout previewContainer;
+            ImageView btnEdit, btnDelete;
 
             SlideViewHolder(@NonNull View itemView) {
                 super(itemView);
@@ -264,9 +276,38 @@ public class ImageTeamLayout extends BaseActivity {
                 tvThemeType = itemView.findViewById(R.id.tvThemeType);
                 tvActiveBadge = itemView.findViewById(R.id.tvActiveBadge);
                 previewContainer = itemView.findViewById(R.id.previewContainer);
+                btnEdit = itemView.findViewById(R.id.btnEdit);
+                btnDelete = itemView.findViewById(R.id.btnDelete);
             }
         }
     }
+    private void confirmDelete(ThemeConfig theme) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete theme?")
+                .setMessage("\"" + theme.getDisplayName() + "\" will be removed permanently.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (dialog, which) -> deleteTheme(theme))
+                .show();
+    }
+
+    private void deleteTheme(ThemeConfig theme) {
+        if (ThemeDatabaseHelper.getInstance(this).deleteTheme(theme.getThemeKey()) == 0) {
+            Toast.makeText(this, "Unable to delete theme.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Remove the custom background image saved by this app
+        String background = theme.getBgDrawable();
+        if (background != null && background.startsWith("/")) {
+            new File(background).delete();
+        }
+        // If the active theme was deleted, go back to the default one
+        if (theme.getThemeKey().equals(activeThemeKey)) {
+            prefs.edit().putString("template", "classic").apply();
+        }
+        loadThemes();
+        Toast.makeText(this, "Theme deleted", Toast.LENGTH_SHORT).show();
+    }
+
     private void applyTheme(int position) {
         if (themeList == null || position < 0 || position >= themeList.size()) return;
         ThemeConfig selected = themeList.get(position);

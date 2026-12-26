@@ -2,6 +2,10 @@ package com.gurukul.Utils;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import java.io.File;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -21,6 +25,14 @@ public class ThemeApplier {
     public static int drawableId(Context ctx, String name) {
         if (name == null || name.isEmpty()) return 0;
         return ctx.getResources().getIdentifier(name, "drawable", ctx.getPackageName());
+    }
+
+    private static Drawable loadCustomBackground(Context ctx, String path) {
+        if (path == null || path.isEmpty()) return null;
+        File file = new File(path);
+        if (!file.exists()) return null;
+
+        return new BitmapDrawable(ctx.getResources(), BitmapFactory.decodeFile(path));
     }
 
     /**
@@ -54,7 +66,15 @@ public class ThemeApplier {
 
         // Background
         if (rootScroll != null) {
-            if (theme.getBgColor() != null)
+            int bgDrawableId = drawableId(ctx, theme.getBgDrawable());
+            if (bgDrawableId != 0)
+                rootScroll.setBackgroundResource(bgDrawableId);
+            else if (theme.getBgDrawable() != null) {
+                Drawable customBackground = loadCustomBackground(ctx, theme.getBgDrawable());
+                if (customBackground != null)
+                    rootScroll.setBackground(customBackground);
+            }
+            else if (theme.getBgColor() != null)
                 rootScroll.setBackgroundColor(Color.parseColor(theme.getBgColor()));
         }
 
